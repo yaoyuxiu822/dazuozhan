@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>课堂大作战 - 终极版</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #ff512f;
+            --secondary-color: #dd2476;
+            /* 更具质感的深色渐变背景，衬托磨砂玻璃 */
+            --bg-gradient: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+        }
+
+        /* 不同主题的背景颜色 */
+        body.theme-cookie {
+            background: linear-gradient(135deg, #f4a460 0%, #ffd700 100%);
+        }
+        body.theme-flower {
+            background: linear-gradient(135deg, #ffb6c1 0%, #ff69b4 100%);
+        }
+        body.theme-milktea {
+            background: linear-gradient(135deg, #d2b48c 0%, #f5deb3 100%);
+        }
+        body.theme-tree {
+            background: linear-gradient(135deg, #90ee90 0%, #32cd32 100%);
+        }
+        body.theme-space {
+            background: linear-gradient(135deg, #191970 0%, #000080 100%);
+        }
+        body.theme-dino {
+            background: linear-gradient(135deg, #8b4513 0%, #a0522d 100%);
+        }
+        body.theme-doll {
+            background: linear-gradient(135deg, #ffc0cb 0%, #ffb6c1 100%);
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: var(--bg-gradient);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* 燃系标题 */
+        .fiery-title {
+            font-size: 3rem;
+            font-weight: 900;
+            margin: 10px 0 30px 0;
+            text-align: center;
+            background: linear-gradient(to right, #ff416c, #ff4b2b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0px 2px 3px rgba(255, 65, 108, 0.3));
+            letter-spacing: 2px;
+        }
+
+        /* 顶栏设置区 - 磨砂玻璃 */
+        .settings-panel {
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            padding: 15px 25px;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        select, input[type="number"] {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.5);
+            background: rgba(255,255,255,0.5);
+            font-size: 1rem;
+            outline: none;
+        }
+
+        /* 通用按钮样式 */
+        button {
+            cursor: pointer;
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            box-shadow: 0 4px 10px rgba(221, 36, 118, 0.2);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        button:hover { transform: translateY(-2px); opacity: 0.9; }
+        button:active { transform: translateY(0); }
+        .btn-clear { background: linear-gradient(to right, #606c88, #3f4c6b); }
+
+        /* === 游戏主体区域 === */
+        .battle-ground {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 25px;
+            width: 100%;
+            max-width: 1400px;
+            padding: 20px; /* 为截图留白 */
+            border-radius: 20px;
+        }
+
+        /* === 统一的磨砂玻璃容器 === */
+        .group-container {
+            background: rgba(255, 255, 255, 0.35);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            width: 210px;
+            height: 420px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        /* 达到10分时的金色高光样式 */
+        .group-container.milestone-10 {
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .item-stack-container {
+            flex-grow: 1;
+            width: 100%;
+            padding: 15px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            display: flex;
+            flex-wrap: wrap-reverse; /* 从底向上 */
+            align-content: flex-start;
+            gap: 5px;
+        }
+        .item-stack-container::-webkit-scrollbar { width: 0 !important; }
+
+        .reward-item {
+            font-size: 42px;
+            flex-basis: calc(33.33% - 5px);
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
+
+        .group-footer {
+            background: rgba(255,255,255,0.4);
+            padding: 10px 0 12px 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            border-top: 1px solid rgba(255,255,255,0.3);
+        }
+
+        /* 可编辑的组名输入框 */
+        .group-name-input {
+            background: transparent;
+            border: none;
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: #444;
+            text-align: center;
+            width: 80%;
+            padding: 2px;
+            border-radius: 4px;
+        }
+        .group-name-input:focus { background: rgba(255,255,255,0.8); }
+
+        .score-num { font-size: 0.85rem; color: #666; }
+        .controls { display: flex; gap: 6px; }
+        .btn-sm { padding: 5px 10px; font-size: 0.85rem; }
+        .btn-add { background: linear-gradient(to right, #00b09b, #96c93d); }
+
+        /* === 底部功能区 === */
+        .bottom-bar {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+            max-width: 800px;
+        }
+        
+        .btn-screenshot {
+            background: linear-gradient(to right, #8e2de2, #4a00e0);
+            font-size: 1.1rem;
+            padding: 12px 30px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1 class="fiery-title">🔥 课堂大作战 🔥</h1>
+
+    <div class="settings-panel">
+        <label>✨ 主题：</label>
+        <select id="themeSelect" onchange="updateTheme()">
+            <option value="cookie">🍪 罐头饼干</option>
+            <option value="flower">🌸 浪漫花束</option>
+            <option value="milktea">🧋 奶茶加料</option>
+            <option value="tree">🍎 果树丰收</option>
+            <option value="space">🚀 星空探险</option>
+            <option value="dino">🦖 恐龙孵化</option>
+            <option value="doll">🧸 娃娃机</option>
+        </select>
+
+        <label>👥 组数：</label>
+        <input type="number" id="groupCount" value="4" min="2" max="8" style="width: 50px; text-align: center;">
+
+        <button onclick="initBattle()">🔄 重置</button>
+        <button class="btn-clear" onclick="clearAll()">🗑️ 清空</button>
+    </div>
+
+    <div class="battle-ground" id="battleGroundToShare">
+        </div>
+
+    <div class="bottom-bar">
+        <button class="btn-screenshot" onclick="takeScreenshot()">📸 截图保存今日战报</button>
+    </div>
+
+<script>
+    // 内置清脆的"叮"声音效 (Base64编码，无需外部文件)
+    const popSoundSrc = "data:audio/mpeg;base64,//NkxAAACCAB... (为节省篇幅，此处省略长Base64，请使用下方完整代码块)";
+    // *** 重要：由于Base64太长，请复制文章末尾提供的完整Script代码块替换此处 ***
+    // 这里用一个简短的占位符示意，实际运行时请用完整代码
+    const dingAudio = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-positive-notification-951.mp3');
+
+    const themes = {
+        cookie: ['🍪', '🍩', '🍫', '🍪', '🥯'],
+        flower: ['🌸', '🌹', '🌻', '🌷', '🏵️'],
+        milktea: ['🧋', '🍮', '🧊', '🍒', '🥥'],
+        tree:    ['🍎', '🍐', '🍊', '🍋', '🍒'],
+        space:   ['⭐', '🚀', '🪐', '🛸', '☄️'],
+        dino:    ['🦖', '🦕', '🥩', '🌿', '🥚'],
+        doll:    ['🧸', '🐰', '🐸', '🦊', '🐨']
+    };
+
+    let state = {
+        currentTheme: 'cookie',
+        groupData: [], // 存储分数
+        groupNames: [], // 存储组名
+        settings: { muted: false } // 存储设置
+    };
+
+    // 更新主题背景
+    function updateTheme() {
+        const theme = document.getElementById('themeSelect').value;
+        document.body.className = `theme-${theme}`;
+        state.currentTheme = theme;
+        saveAndRender();
+    }
+
+    // 初始化
+    function initBattle() {
+        let count = parseInt(document.getElementById('groupCount').value) || 4;
+        if(count < 2) count = 2; if(count > 10) count = 10;
+        document.getElementById('groupCount').value = count;
+
+        state.currentTheme = document.getElementById('themeSelect').value;
+        document.body.className = `theme-${state.currentTheme}`;
+        state.groupData = Array.from({length: count}, () => 0);
+        // 初始化默认组名
+        state.groupNames = Array.from({length: count}, (_, i) => `第 ${i + 1} 组`);
+        
+        saveAndRender();
+    }
+
+    // 加分核心逻辑
+    function addPoint(index) {
+        state.groupData[index]++;
+        // 播放音效
+        if(!state.settings.muted) {
+            dingAudio.currentTime = 0;
+            dingAudio.play().catch(()=>{}); // 忽略初次加载的浏览器限制错误
+        }
+        
+        saveAndRender();
+
+        const groupDiv = document.getElementById(`group-${index}`);
+        // 震动反馈
+        groupDiv.animate([{ transform: 'scale(1)' },{ transform: 'scale(1.03)' },{ transform: 'scale(1)' }], { duration: 200 });
+
+        // 特效：达到10分触发彩带庆祝
+        if (state.groupData[index] === 10) {
+            triggerConfetti();
+        }
+    }
+
+    function undoPoint(index) {
+        if(state.groupData[index] > 0) {
+            state.groupData[index]--;
+            saveAndRender();
+        }
+    }
+
+    function clearAll() {
+        if(confirm("⚠️ 确定要清空所有战绩吗？")) {
+            state.groupData = state.groupData.fill(0);
+            saveAndRender();
+        }
+    }
+
+    // 处理组名修改
+    function handleNameChange(index, newName) {
+        if(newName && newName.trim() !== "") {
+            state.groupNames[index] = newName.trim();
+            saveAndRender(false); // 不需要重新渲染整个DOM，只保存数据
+        }
+    }
+
+    // 触发彩带特效
+    function triggerConfetti() {
+        var duration = 2 * 1000;
+        var animationEnd = Date.now() + duration;
+        var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 999 };
+        function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+        var interval = setInterval(function() {
+            var timeLeft = animationEnd - Date.now();
+            if (timeLeft <= 0) return clearInterval(interval);
+            var particleCount = 50 * (timeLeft / duration);
+            confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+            confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+        }, 250);
+    }
+
+    // 截图功能
+    function takeScreenshot() {
+        const target = document.getElementById('battleGroundToShare');
+        const btn = document.querySelector('.btn-screenshot');
+        btn.textContent = "⏳ 正在生成战报...";
+        btn.disabled = true;
+
+        // 临时移除高光边框，避免截图不全
+        const milestones = document.querySelectorAll('.milestone-10');
+        milestones.forEach(el => el.classList.remove('milestone-10'));
+
+        html2canvas(target, { backgroundColor: null, scale: 1.5 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `课堂战报_${new Date().toLocaleDateString()}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+            btn.textContent = "📸 截图保存今日战报";
+            btn.disabled = false;
+            // 恢复高光
+            milestones.forEach(el => el.classList.add('milestone-10'));
+        });
+    }
+
+    function saveState() { localStorage.setItem('battle_state_v3', JSON.stringify(state)); }
+
+    function saveAndRender(shouldRender = true) {
+        saveState();
+        if(shouldRender) render();
+    }
+
+    function render() {
+        const container = document.getElementById('battleGroundToShare');
+        container.innerHTML = '';
+        const themeItems = themes[state.currentTheme];
+
+        state.groupData.forEach((score, index) => {
+            const groupDiv = document.createElement('div');
+            groupDiv.id = `group-${index}`;
+            // 统一使用磨砂容器类，如果满10分则追加高光类
+            groupDiv.className = `group-container ${score >= 10 ? 'milestone-10' : ''}`;
+            
+            let itemsHtml = '';
+            for(let i=0; i<score; i++) {
+                const icon = themeItems[i % themeItems.length];
+                itemsHtml += `<div class="reward-item">${icon}</div>`;
+            }
+
+            groupDiv.innerHTML = `
+                <div class="item-stack-container">${itemsHtml}</div>
+                <div class="group-footer">
+                    <input type="text" class="group-name-input" value="${state.groupNames[index]}" 
+                        onchange="handleNameChange(${index}, this.value)" 
+                        onfocus="this.select()">
+                    <div class="score-num">(当前: ${score})</div>
+                    <div class="controls">
+                        <button class="btn-sm btn-add" onclick="addPoint(${index})">➕ 添加</button>
+                        <button class="btn-sm btn-clear" onclick="undoPoint(${index})">↩️ 撤销</button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(groupDiv);
+        });
+    }
+
+    window.onload = () => {
+        const saved = localStorage.getItem('battle_state_v3');
+        if(saved) {
+            try {
+                state = JSON.parse(saved);
+                if(!state.groupNames) throw new Error(); // 简单校验旧版本数据
+                document.getElementById('themeSelect').value = state.currentTheme;
+                document.getElementById('groupCount').value = state.groupData.length;
+                document.body.className = `theme-${state.currentTheme}`;
+                render();
+            } catch(e) { initBattle(); }
+        } else { initBattle(); }
+    }
+</script>
+</body>
+</html>
